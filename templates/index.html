@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CNN CIFAR‑10 — Tableau de bord</title>
+
+  <!-- =========================================================
+       POLICES
+       Rajdhani : titres techniques, anguleux et lisibles
+       Source Code Pro : logs et données numériques
+  ========================================================= -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Source+Code+Pro:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================
+       VARIABLES CSS — Palette rouge · bleu · blanc
+       Modifier ici pour changer l'identité visuelle
+    ========================================================= */
+    :root {
+      --rouge:        #D32F2F;
+      --rouge-vif:    #F44336;
+      --rouge-pale:   #FFEBEE;
+      --bleu:         #1565C0;
+      --bleu-vif:     #1E88E5;
+      --bleu-pale:    #E3F2FD;
+      --bleu-sombre:  #0D47A1;
+      --blanc:        #FFFFFF;
+      --gris-clair:   #F5F6FA;
+      --gris-bord:    #E0E3ED;
+      --gris-texte:   #546E8A;
+      --texte:        #1A2340;
+      --succes:       #2E7D32;
+      --succes-pale:  #E8F5E9;
+      --ombre:        0 2px 16px rgba(21,101,192,.12);
+      --ombre-forte:  0 6px 32px rgba(21,101,192,.18);
+      --rayon:        10px;
+      --rayon-lg:     16px;
+      --transition:   .25s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* =========================================================
+       RESET + BASE
+    ========================================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--gris-clair);
+      color: var(--texte);
+      min-height: 100vh;
+    }
+
+    /* =========================================================
+       BARRE DE NAVIGATION
+    ========================================================= */
+    .navbar {
+      background: linear-gradient(135deg, var(--bleu-sombre) 0%, var(--bleu) 60%, #1976D2 100%);
+      color: var(--blanc);
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 3px 20px rgba(13,71,161,.35);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .navbar-brand {
+      display: flex;
+      align-items: center;
+      gap: .85rem;
+    }
+    .navbar-logo {
+      width: 38px; height: 38px;
+      background: var(--rouge-vif);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700; font-size: 1.1rem;
+      letter-spacing: .04em;
+      box-shadow: 0 2px 8px rgba(244,67,54,.4);
+    }
+    .navbar-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 1.3rem;
+      letter-spacing: .06em;
+    }
+    .navbar-subtitle {
+      font-size: .72rem;
+      opacity: .72;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-top: -2px;
+    }
+    .navbar-status {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      font-size: .8rem;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.2);
+      padding: .35rem .85rem;
+      border-radius: 20px;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #4CAF50;
+      animation: pulse-dot 2s infinite;
+    }
+    .status-dot.offline { background: var(--rouge-vif); animation: none; }
+    @keyframes pulse-dot {
+      0%,100% { opacity: 1; }
+      50%      { opacity: .4; }
+    }
+
+    /* =========================================================
+       MISE EN PAGE PRINCIPALE
+    ========================================================= */
+    .page-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    /* =========================================================
+       EN-TÊTE DE SECTION
+    ========================================================= */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      margin-bottom: 1.25rem;
+    }
+    .section-icon {
+      width: 38px; height: 38px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+    .icon-rouge { background: var(--rouge-pale); }
+    .icon-bleu  { background: var(--bleu-pale);  }
+    .icon-vert  { background: var(--succes-pale); }
+    .section-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 1.2rem;
+      letter-spacing: .04em;
+    }
+    .section-desc {
+      font-size: .8rem;
+      color: var(--gris-texte);
+      margin-top: 1px;
+    }
+
+    /* =========================================================
+       CARTES GÉNÉRIQUES
+    ========================================================= */
+    .card {
+      background: var(--blanc);
+      border: 1px solid var(--gris-bord);
+      border-radius: var(--rayon-lg);
+      padding: 1.5rem;
+      box-shadow: var(--ombre);
+      transition: box-shadow var(--transition);
+    }
+    .card:hover { box-shadow: var(--ombre-forte); }
+
+    /* =========================================================
+       GRILLE DE MÉTRIQUES (4 colonnes)
+    ========================================================= */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .metric-card {
+      background: var(--blanc);
+      border: 1px solid var(--gris-bord);
+      border-radius: var(--rayon);
+      padding: 1.2rem 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: var(--ombre);
+    }
+    .metric-icon {
+      width: 48px; height: 48px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+    .metric-icon.bleu  { background: var(--bleu-pale); }
+    .metric-icon.rouge { background: var(--rouge-pale); }
+    .metric-icon.vert  { background: var(--succes-pale); }
+    .metric-label {
+      font-size: .72rem;
+      color: var(--gris-texte);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      font-weight: 600;
+    }
+    .metric-value {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 1.65rem;
+      font-weight: 600;
+      color: var(--texte);
+      line-height: 1.1;
+    }
+    .metric-sub {
+      font-size: .7rem;
+      color: var(--gris-texte);
+      margin-top: 2px;
+    }
+
+    /* =========================================================
+       BOUTONS
+    ========================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .65rem 1.4rem;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: .95rem;
+      letter-spacing: .04em;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--bleu) 0%, var(--bleu-vif) 100%);
+      color: var(--blanc);
+      box-shadow: 0 3px 12px rgba(21,101,192,.3);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(21,101,192,.4);
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, var(--rouge) 0%, var(--rouge-vif) 100%);
+      color: var(--blanc);
+      box-shadow: 0 3px 12px rgba(211,47,47,.3);
+    }
+    .btn-danger:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(211,47,47,.4);
+    }
+    .btn-outline {
+      background: transparent;
+      border: 2px solid var(--bleu);
+      color: var(--bleu);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: var(--bleu-pale);
+    }
+    .btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* =========================================================
+       BARRE DE PROGRESSION
+    ========================================================= */
+    .progress-bar-container {
+      background: var(--gris-bord);
+      border-radius: 8px;
+      height: 6px;
+      overflow: hidden;
+      margin-bottom: .5rem;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--bleu) 0%, var(--bleu-vif) 50%, var(--rouge-vif) 100%);
+      border-radius: 8px;
+      transition: width .5s ease;
+      width: 0%;
+    }
+    .progress-bar-fill.animated {
+      animation: indeterminate 1.6s infinite linear;
+    }
+    @keyframes indeterminate {
+      0%   { transform: translateX(-100%) scaleX(.4); }
+      100% { transform: translateX(300%)  scaleX(.4); }
+    }
+
+    /* =========================================================
+       JOURNAL DE LOGS (console-style)
+    ========================================================= */
+    .log-console {
+      background: #0F1724;
+      border-radius: var(--rayon);
+      padding: 1rem 1.2rem;
+      font-family: 'Source Code Pro', monospace;
+      font-size: .78rem;
+      line-height: 1.7;
+      color: #A8C7FA;
+      max-height: 240px;
+      overflow-y: auto;
+      border: 1px solid #1E3A5F;
+    }
+    .log-console::-webkit-scrollbar { width: 5px; }
+    .log-console::-webkit-scrollbar-track { background: transparent; }
+    .log-console::-webkit-scrollbar-thumb { background: #1E3A5F; border-radius: 3px; }
+    .log-line { display: flex; gap: .6rem; }
+    .log-time { color: #546E8A; flex-shrink: 0; }
+    .log-msg.ok     { color: #69F0AE; }
+    .log-msg.error  { color: #FF5252; }
+    .log-msg.info   { color: #A8C7FA; }
+
+    /* =========================================================
+       ONGLETS
+    ========================================================= */
+    .tab-nav {
+      display: flex;
+      gap: .25rem;
+      background: var(--gris-clair);
+      border: 1px solid var(--gris-bord);
+      border-radius: var(--rayon);
+      padding: .3rem;
+      margin-bottom: 1.25rem;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: .55rem 1rem;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: .88rem;
+      letter-spacing: .04em;
+      cursor: pointer;
+      color: var(--gris-texte);
+      transition: all var(--transition);
+    }
+    .tab-btn.active {
+      background: var(--blanc);
+      color: var(--bleu);
+      box-shadow: 0 2px 8px rgba(21,101,192,.15);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* =========================================================
+       TABLEAU DE MÉTRIQUES PAR CLASSE
+    ========================================================= */
+    .class-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem;
+    }
+    .class-table thead tr {
+      background: linear-gradient(135deg, var(--bleu-sombre), var(--bleu));
+      color: var(--blanc);
+    }
+    .class-table thead th {
+      padding: .7rem 1rem;
+      text-align: left;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      letter-spacing: .05em;
+      font-size: .82rem;
+    }
+    .class-table thead th:first-child { border-radius: 8px 0 0 0; }
+    .class-table thead th:last-child  { border-radius: 0 8px 0 0; }
+    .class-table tbody tr {
+      border-bottom: 1px solid var(--gris-bord);
+      transition: background var(--transition);
+    }
+    .class-table tbody tr:hover { background: var(--bleu-pale); }
+    .class-table tbody tr:last-child { border-bottom: none; }
+    .class-table tbody td {
+      padding: .65rem 1rem;
+      font-family: 'Source Code Pro', monospace;
+    }
+    .class-table tbody td:first-child {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: .9rem;
+      text-transform: capitalize;
+    }
+    .f1-bar {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .f1-bar-track {
+      flex: 1;
+      height: 6px;
+      background: var(--gris-bord);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .f1-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .6s ease;
+    }
+    .f1-bar-fill.good { background: var(--bleu-vif); }
+    .f1-bar-fill.warn { background: #FFA726; }
+    .f1-bar-fill.bad  { background: var(--rouge-vif); }
+
+    /* =========================================================
+       IMAGES DES GRAPHIQUES
+    ========================================================= */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1.25rem;
+    }
+    .chart-card {
+      background: var(--blanc);
+      border: 1px solid var(--gris-bord);
+      border-radius: var(--rayon);
+      padding: 1rem;
+      box-shadow: var(--ombre);
+    }
+    .chart-card-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: .9rem;
+      letter-spacing: .04em;
+      color: var(--gris-texte);
+      text-transform: uppercase;
+      margin-bottom: .75rem;
+      padding-bottom: .5rem;
+      border-bottom: 2px solid var(--bleu-pale);
+    }
+    .chart-card img {
+      width: 100%;
+      border-radius: 6px;
+      display: block;
+    }
+
+    /* =========================================================
+       ZONE DE PRÉDICTION
+    ========================================================= */
+    .predict-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 680px) {
+      .predict-layout { grid-template-columns: 1fr; }
+    }
+    .upload-zone {
+      border: 2.5px dashed var(--bleu-vif);
+      border-radius: var(--rayon);
+      padding: 2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      background: var(--bleu-pale);
+    }
+    .upload-zone:hover {
+      border-color: var(--bleu-sombre);
+      background: #D0E8F8;
+    }
+    .upload-zone input { display: none; }
+    .upload-icon { font-size: 2.5rem; margin-bottom: .5rem; }
+    .upload-hint { font-size: .8rem; color: var(--gris-texte); margin-top: .4rem; }
+    #preview-img {
+      max-width: 100%; max-height: 220px;
+      border-radius: 8px;
+      display: none;
+      object-fit: contain;
+      margin: 1rem auto 0;
+    }
+    .prediction-result {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .pred-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .6rem;
+      background: linear-gradient(135deg, var(--bleu-sombre), var(--bleu-vif));
+      color: var(--blanc);
+      padding: .6rem 1.2rem;
+      border-radius: 30px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      width: fit-content;
+    }
+    .proba-row {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      font-size: .78rem;
+    }
+    .proba-label {
+      width: 80px;
+      text-align: right;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: .82rem;
+      text-transform: capitalize;
+    }
+    .proba-track {
+      flex: 1;
+      height: 8px;
+      background: var(--gris-bord);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .proba-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .5s ease;
+      background: var(--bleu-vif);
+    }
+    .proba-fill.top { background: var(--rouge-vif); }
+    .proba-val {
+      font-family: 'Source Code Pro', monospace;
+      font-size: .78rem;
+      color: var(--gris-texte);
+      width: 42px;
+    }
+
+    /* =========================================================
+       BADGE / ÉTAT
+    ========================================================= */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .28rem .75rem;
+      border-radius: 20px;
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .badge-bleu  { background: var(--bleu-pale);    color: var(--bleu-sombre); }
+    .badge-rouge { background: var(--rouge-pale);   color: var(--rouge); }
+    .badge-vert  { background: var(--succes-pale);  color: var(--succes); }
+
+    /* =========================================================
+       SECTION SÉPARATEURS
+    ========================================================= */
+    .section-sep {
+      height: 2.5rem;
+    }
+
+    /* =========================================================
+       DIVIDER ROUGE DÉCORATIF
+    ========================================================= */
+    .title-accent {
+      display: inline-block;
+      width: 38px; height: 4px;
+      background: var(--rouge-vif);
+      border-radius: 2px;
+      margin-bottom: .6rem;
+    }
+
+    /* =========================================================
+       ALERTE
+    ========================================================= */
+    .alert {
+      padding: .8rem 1.1rem;
+      border-radius: var(--rayon);
+      font-size: .82rem;
+      display: flex;
+      align-items: flex-start;
+      gap: .5rem;
+    }
+    .alert-info  { background: var(--bleu-pale);    border-left: 4px solid var(--bleu-vif); color: var(--bleu-sombre); }
+    .alert-error { background: var(--rouge-pale);   border-left: 4px solid var(--rouge-vif); color: var(--rouge); }
+    .alert-ok    { background: var(--succes-pale);  border-left: 4px solid #4CAF50; color: var(--succes); }
+
+    /* =========================================================
+       PARAMÈTRES D'ENTRAÎNEMENT
+    ========================================================= */
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: .85rem;
+      margin-bottom: 1.2rem;
+    }
+    @media (max-width: 600px) {
+      .params-grid { grid-template-columns: 1fr; }
+    }
+    .param-field label {
+      display: block;
+      font-size: .72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--gris-texte);
+      margin-bottom: .3rem;
+    }
+    .param-field input {
+      width: 100%;
+      padding: .55rem .85rem;
+      border: 1.5px solid var(--gris-bord);
+      border-radius: 7px;
+      font-family: 'Source Code Pro', monospace;
+      font-size: .88rem;
+      color: var(--texte);
+      transition: border-color var(--transition);
+      background: var(--blanc);
+    }
+    .param-field input:focus {
+      outline: none;
+      border-color: var(--bleu-vif);
+      box-shadow: 0 0 0 3px rgba(30,136,229,.15);
+    }
+
+    /* =========================================================
+       SPINNER
+    ========================================================= */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2.5px solid rgba(255,255,255,.4);
+      border-top-color: var(--blanc);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* =========================================================
+       RESPONSIVE
+    ========================================================= */
+    @media (max-width: 900px) {
+      .navbar-subtitle { display: none; }
+    }
+    @media (max-width: 580px) {
+      .page-container { padding: 1rem .75rem 3rem; }
+      .card { padding: 1rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- =========================================================
+       BARRE DE NAVIGATION
+  ========================================================= -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="navbar-logo">CNN</div>
+      <div>
+        <div class="navbar-title">CIFAR‑10 — Tableau de bord</div>
+        <div class="navbar-subtitle">Déploiement du modèle CNN · Flask API</div>
+      </div>
+    </div>
+    <!-- Indicateur d'état en temps réel -->
+    <div class="navbar-status" id="nav-status">
+      <div class="status-dot offline" id="status-dot"></div>
+      <span id="status-label">Connexion…</span>
+    </div>
+  </nav>
+
+
+  <!-- =========================================================
+       CONTENU PRINCIPAL
+  ========================================================= -->
+  <div class="page-container">
+
+    <!-- ── MÉTRIQUES RAPIDES ──────────────────────────────────
+         Ces 4 cartes affichent les indicateurs clés
+         Elles se mettent à jour après évaluation
+    ──────────────────────────────────────────────────────── -->
+    <div class="metrics-grid" id="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-icon bleu">🎯</div>
+        <div>
+          <div class="metric-label">Précision Test</div>
+          <div class="metric-value" id="m-accuracy">—</div>
+          <div class="metric-sub">val_accuracy</div>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon rouge">📉</div>
+        <div>
+          <div class="metric-label">Perte Test</div>
+          <div class="metric-value" id="m-loss">—</div>
+          <div class="metric-sub">val_loss</div>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon vert">⚡</div>
+        <div>
+          <div class="metric-label">F1 Pondéré</div>
+          <div class="metric-value" id="m-f1">—</div>
+          <div class="metric-sub">weighted avg</div>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon bleu">📊</div>
+        <div>
+          <div class="metric-label">F1 Macro</div>
+          <div class="metric-value" id="m-macro">—</div>
+          <div class="metric-sub">macro avg</div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ── ENTRAÎNEMENT ───────────────────────────────────────
+         Paramètres + bouton + journal de progression
+    ──────────────────────────────────────────────────────── -->
+    <div class="card" id="section-train">
+      <div class="section-header">
+        <div class="section-icon icon-rouge">🚀</div>
+        <div>
+          <div class="section-title">Entraînement</div>
+          <div class="section-desc">Configurer et lancer l'entraînement du modèle CNN sur CIFAR‑10</div>
+        </div>
+      </div>
+
+      <!-- Paramètres modifiables -->
+      <div class="params-grid">
+        <div class="param-field">
+          <label>Époques max</label>
+          <input type="number" id="p-epochs" value="50" min="1" max="500" />
+        </div>
+        <div class="param-field">
+          <label>Batch size</label>
+          <input type="number" id="p-batch" value="64" min="8" max="512" />
+        </div>
+        <div class="param-field">
+          <label>Patience (early stop)</label>
+          <input type="number" id="p-patience" value="5" min="1" max="50" />
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem;">
+        <button class="btn btn-danger" id="btn-train" onclick="startTraining()">
+          ▶ Lancer l'entraînement
+        </button>
+        <button class="btn btn-outline" id="btn-stop-poll" onclick="stopPolling()" disabled>
+          ⏹ Arrêter le suivi
+        </button>
+      </div>
+
+      <!-- Barre de progression -->
+      <div id="train-progress-wrap" style="display:none;margin-bottom:.75rem;">
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill animated" id="train-progress-bar"></div>
+        </div>
+        <div style="font-size:.72rem;color:var(--gris-texte);text-align:right;">Entraînement en cours…</div>
+      </div>
+
+      <!-- Journal console -->
+      <div class="log-console" id="log-console">
+        <div class="log-line">
+          <span class="log-time">00:00:00</span>
+          <span class="log-msg info">Prêt. Configurez les paramètres et lancez l'entraînement.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-sep"></div>
+
+
+    <!-- ── ÉVALUATION ─────────────────────────────────────────
+         Onglets : Courbes / Matrice / Par classe
+    ──────────────────────────────────────────────────────── -->
+    <div class="card" id="section-eval">
+      <div class="section-header">
+        <div class="section-icon icon-bleu">📊</div>
+        <div>
+          <div class="section-title">Évaluation du modèle</div>
+          <div class="section-desc">Métriques complètes, matrice de confusion et performances par classe</div>
+        </div>
+        <button class="btn btn-primary" id="btn-eval" onclick="runEvaluation()" style="margin-left:auto;">
+          🔍 Évaluer
+        </button>
+      </div>
+
+      <div id="eval-loading" style="display:none;" class="alert alert-info">
+        <span class="spinner" style="border-color:rgba(21,101,192,.3);border-top-color:var(--bleu);"></span>
+        Évaluation en cours, veuillez patienter…
+      </div>
+
+      <div id="eval-error" style="display:none;" class="alert alert-error"></div>
+
+      <div id="eval-results" style="display:none;">
+        <!-- Onglets de navigation -->
+        <div class="tab-nav">
+          <button class="tab-btn active" onclick="switchTab('curves')">📈 Courbes</button>
+          <button class="tab-btn" onclick="switchTab('confusion')">🔢 Confusion</button>
+          <button class="tab-btn" onclick="switchTab('classes')">📋 Par classe</button>
+        </div>
+
+        <!-- Onglet 1 : Courbes d'entraînement -->
+        <div class="tab-pane active" id="tab-curves">
+          <div class="chart-grid" id="charts-curves">
+            <div class="chart-card">
+              <div class="chart-card-title">📉 Courbe de Perte (Loss)</div>
+              <img id="img-loss" src="" alt="Loss curve" />
+            </div>
+            <div class="chart-card">
+              <div class="chart-card-title">🎯 Courbe de Précision (Accuracy)</div>
+              <img id="img-acc" src="" alt="Accuracy curve" />
+            </div>
+          </div>
+          <div id="no-history-msg" class="alert alert-info" style="display:none;margin-top:1rem;">
+            ℹ️ Aucun historique d'entraînement disponible. Entraînez le modèle via cette interface pour afficher les courbes.
+          </div>
+        </div>
+
+        <!-- Onglet 2 : Matrice de confusion -->
+        <div class="tab-pane" id="tab-confusion">
+          <div class="chart-card" style="max-width:700px;margin:0 auto;">
+            <div class="chart-card-title">🔢 Matrice de Confusion Normalisée</div>
+            <img id="img-cm" src="" alt="Confusion matrix" />
+          </div>
+        </div>
+
+        <!-- Onglet 3 : Métriques par classe -->
+        <div class="tab-pane" id="tab-classes">
+          <div id="chart-f1" style="margin-bottom:1.25rem;">
+            <div class="chart-card">
+              <div class="chart-card-title">📊 F1-Score par Classe</div>
+              <img id="img-f1" src="" alt="F1 per class" />
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="class-table">
+              <thead>
+                <tr>
+                  <th>Classe</th>
+                  <th>Précision</th>
+                  <th>Rappel</th>
+                  <th>F1-Score</th>
+                  <th>Support</th>
+                </tr>
+              </thead>
+              <tbody id="class-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-sep"></div>
+
+
+    <!-- ── PRÉDICTION ─────────────────────────────────────────
+         Upload d'image + résultats de classification
+    ──────────────────────────────────────────────────────── -->
+    <div class="card" id="section-predict">
+      <div class="section-header">
+        <div class="section-icon icon-bleu">🔮</div>
+        <div>
+          <div class="section-title">Prédiction</div>
+          <div class="section-desc">Chargez une image (32×32 recommandé) pour classer avec le modèle</div>
+        </div>
+      </div>
+
+      <div class="predict-layout">
+        <!-- Zone d'upload -->
+        <div>
+          <label class="upload-zone" for="file-input" id="upload-label">
+            <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.webp"
+                   onchange="handleFileSelect(event)" />
+            <div class="upload-icon">📁</div>
+            <div><strong>Cliquez ou glissez-déposez</strong></div>
+            <div class="upload-hint">PNG · JPG · JPEG · WEBP — max 5 Mo</div>
+          </label>
+          <img id="preview-img" src="" alt="Aperçu" />
+        </div>
+
+        <!-- Résultats -->
+        <div class="prediction-result" id="prediction-result">
+          <div class="alert alert-info">
+            ℹ️ Chargez une image pour lancer la prédiction.
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:1rem;display:flex;gap:.75rem;align-items:center;">
+        <button class="btn btn-primary" id="btn-predict" onclick="predict()" disabled>
+          🔮 Prédire
+        </button>
+        <span id="predict-time" style="font-size:.75rem;color:var(--gris-texte);font-family:'Source Code Pro',monospace;"></span>
+      </div>
+    </div>
+
+  </div><!-- /page-container -->
+
+
+  <!-- =========================================================
+       JAVASCRIPT — Logique de l'interface
+       Chaque bloc est clairement délimité et commenté
+  ========================================================= -->
+  <script>
+    /* =========================================================
+       VARIABLES GLOBALES
+    ========================================================= */
+    let _pollingInterval = null;  // ID de l'intervalle de polling
+    let _selectedFile    = null;  // Fichier image sélectionné
+    let _activeTab       = 'curves'; // Onglet actif dans évaluation
+
+
+    /* =========================================================
+       INITIALISATION AU CHARGEMENT
+    ========================================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      checkServerStatus();
+      // Rafraîchissement du statut toutes les 10 secondes
+      setInterval(checkServerStatus, 10_000);
+    });
+
+
+    /* =========================================================
+       UTILITAIRES
+    ========================================================= */
+
+    /**
+     * Retourne l'heure courante formatée HH:MM:SS
+     * Utilisée pour horodater les entrées de log
+     */
+    function _now() {
+      return new Date().toLocaleTimeString('fr-FR', { hour12: false });
+    }
+
+    /**
+     * Ajoute une entrée dans le journal console du panneau entraînement.
+     * @param {string} msg  — Message à afficher
+     * @param {'info'|'ok'|'error'} type — Classe CSS colorée
+     */
+    function addLog(msg, type = 'info') {
+      const console = document.getElementById('log-console');
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      line.innerHTML = `<span class="log-time">${_now()}</span><span class="log-msg ${type}">${msg}</span>`;
+      console.appendChild(line);
+      // Scroll automatique vers le bas
+      console.scrollTop = console.scrollHeight;
+    }
+
+
+    /* =========================================================
+       STATUT DU SERVEUR
+    ========================================================= */
+
+    /**
+     * Interroge /api/status et met à jour l'indicateur de la navbar.
+     * Si le modèle est prêt, active le bouton d'évaluation.
+     */
+    async function checkServerStatus() {
+      try {
+        const res  = await fetch('/api/status');
+        const data = await res.json();
+
+        const dot   = document.getElementById('status-dot');
+        const label = document.getElementById('status-label');
+
+        if (data.model_ready) {
+          dot.className = 'status-dot';
+          label.textContent = 'Modèle chargé';
+        } else if (data.is_training) {
+          dot.className = 'status-dot';
+          dot.style.background = '#FFA726';
+          label.textContent = 'Entraînement en cours';
+        } else {
+          dot.className = 'status-dot';
+          dot.style.background = '#FFA726';
+          label.textContent = 'Modèle non trouvé';
+        }
+      } catch {
+        // Serveur injoignable
+        document.getElementById('status-dot').className = 'status-dot offline';
+        document.getElementById('status-label').textContent = 'Serveur hors ligne';
+      }
+    }
+
+
+    /* =========================================================
+       ENTRAÎNEMENT
+    ========================================================= */
+
+    /**
+     * Lit les paramètres du formulaire, envoie POST /api/train,
+     * puis démarre le polling de la progression.
+     */
+    async function startTraining() {
+      const epochs   = parseInt(document.getElementById('p-epochs').value)   || 50;
+      const batch    = parseInt(document.getElementById('p-batch').value)     || 64;
+      const patience = parseInt(document.getElementById('p-patience').value)  || 5;
+
+      document.getElementById('btn-train').disabled = true;
+      document.getElementById('btn-stop-poll').disabled = false;
+      document.getElementById('train-progress-wrap').style.display = 'block';
+      document.getElementById('log-console').innerHTML = '';
+      addLog(`Envoi de la requête… (epochs=${epochs}, batch=${batch}, patience=${patience})`, 'info');
+
+      try {
+        const res = await fetch('/api/train', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ epochs, batch_size: batch, patience }),
+        });
+
+        if (res.status === 409) {
+          addLog('⚠️ Un entraînement est déjà en cours.', 'error');
+          resetTrainUI();
+          return;
+        }
+
+        const data = await res.json();
+        addLog(`✔ Entraînement lancé à ${data.started_at?.slice(11,19) || 'N/A'}`, 'ok');
+
+        // Démarrer le polling toutes les 2 secondes
+        _pollingInterval = setInterval(pollTrainingProgress, 2_000);
+
+      } catch (err) {
+        addLog(`❌ Erreur réseau : ${err.message}`, 'error');
+        resetTrainUI();
+      }
+    }
+
+    /**
+     * Interroge GET /api/train/progress et affiche les nouveaux messages.
+     * S'arrête automatiquement quand is_training == false.
+     */
+    let _lastLogCount = 0;
+
+    async function pollTrainingProgress() {
+      try {
+        const res  = await fetch('/api/train/progress');
+        const data = await res.json();
+
+        // Afficher uniquement les nouveaux messages
+        const msgs = data.progress || [];
+        for (let i = _lastLogCount; i < msgs.length; i++) {
+          const m   = msgs[i];
+          const type = m.startsWith('✅') ? 'ok' : m.startsWith('❌') ? 'error' : 'info';
+          addLog(m, type);
+        }
+        _lastLogCount = msgs.length;
+
+        // L'entraînement est terminé
+        if (!data.is_training) {
+          stopPolling();
+          _lastLogCount = 0;
+
+          if (data.results?.success) {
+            const r = data.results;
+            addLog(`🎉 Précision finale : ${(r.accuracy * 100).toFixed(2)}%`, 'ok');
+            addLog(`📉 Perte finale     : ${r.loss.toFixed(4)}`, 'ok');
+            addLog(`⏱ Époques          : ${r.epochs_run}`, 'ok');
+            checkServerStatus();
+          }
+        }
+      } catch {
+        addLog('⚠️ Erreur lors de la récupération de la progression.', 'error');
+      }
+    }
+
+    /** Arrête le polling et remet l'interface en état initial. */
+    function stopPolling() {
+      if (_pollingInterval) {
+        clearInterval(_pollingInterval);
+        _pollingInterval = null;
+      }
+      resetTrainUI();
+    }
+
+    function resetTrainUI() {
+      document.getElementById('btn-train').disabled = false;
+      document.getElementById('btn-stop-poll').disabled = true;
+      document.getElementById('train-progress-wrap').style.display = 'none';
+    }
+
+
+    /* =========================================================
+       ÉVALUATION
+    ========================================================= */
+
+    /**
+     * Appelle GET /api/evaluate et affiche les résultats dans les onglets.
+     * Les images base64 sont injectées directement en src des <img>.
+     */
+    async function runEvaluation() {
+      document.getElementById('btn-eval').disabled = true;
+      document.getElementById('eval-loading').style.display = 'flex';
+      document.getElementById('eval-error').style.display   = 'none';
+      document.getElementById('eval-results').style.display = 'none';
+
+      try {
+        const res  = await fetch('/api/evaluate');
+        const data = await res.json();
+
+        document.getElementById('eval-loading').style.display = 'none';
+
+        if (!res.ok || !data.success) {
+          showEvalError(data.error || 'Erreur inconnue.');
+          return;
+        }
+
+        // ── Métriques rapides ──────────────────────────────
+        document.getElementById('m-accuracy').textContent = (data.accuracy * 100).toFixed(1) + '%';
+        document.getElementById('m-loss').textContent     = data.loss.toFixed(4);
+        document.getElementById('m-f1').textContent       = data.weighted_avg?.f1_score?.toFixed(3) ?? '—';
+        document.getElementById('m-macro').textContent    = data.macro_avg?.f1_score?.toFixed(3) ?? '—';
+
+        // ── Courbes d'entraînement ─────────────────────────
+        if (data.loss_curve_img) {
+          document.getElementById('img-loss').src = 'data:image/png;base64,' + data.loss_curve_img;
+          document.getElementById('img-acc').src  = 'data:image/png;base64,' + data.accuracy_curve_img;
+          document.getElementById('no-history-msg').style.display = 'none';
+        } else {
+          document.getElementById('charts-curves').style.display = 'none';
+          document.getElementById('no-history-msg').style.display = 'block';
+        }
+
+        // ── Matrice de confusion ───────────────────────────
+        document.getElementById('img-cm').src = 'data:image/png;base64,' + data.confusion_matrix_img;
+
+        // ── Graphique F1 + tableau par classe ─────────────
+        document.getElementById('img-f1').src = 'data:image/png;base64,' + data.f1_chart_img;
+        renderClassTable(data.per_class_metrics);
+
+        document.getElementById('eval-results').style.display = 'block';
+
+      } catch (err) {
+        document.getElementById('eval-loading').style.display = 'none';
+        showEvalError('Erreur réseau : ' + err.message);
+      } finally {
+        document.getElementById('btn-eval').disabled = false;
+      }
+    }
+
+    function showEvalError(msg) {
+      const el = document.getElementById('eval-error');
+      el.style.display = 'flex';
+      el.innerHTML = '❌ ' + msg;
+    }
+
+    /**
+     * Génère les lignes du tableau de métriques par classe.
+     * @param {Object} metrics — per_class_metrics de l'API
+     */
+    function renderClassTable(metrics) {
+      const tbody = document.getElementById('class-table-body');
+      tbody.innerHTML = '';
+      for (const [cls, m] of Object.entries(metrics)) {
+        const f1  = m.f1_score;
+        const cls_ = f1 >= 0.75 ? 'good' : f1 >= 0.55 ? 'warn' : 'bad';
+        const row  = document.createElement('tr');
+        row.innerHTML = `
+          <td>${cls}</td>
+          <td>${(m.precision * 100).toFixed(1)}%</td>
+          <td>${(m.recall    * 100).toFixed(1)}%</td>
+          <td>
+            <div class="f1-bar">
+              <div class="f1-bar-track">
+                <div class="f1-bar-fill ${cls_}" style="width:${(f1 * 100).toFixed(1)}%"></div>
+              </div>
+              <span style="font-family:'Source Code Pro';font-size:.78rem;width:42px;">${f1.toFixed(3)}</span>
+            </div>
+          </td>
+          <td>${m.support.toLocaleString()}</td>
+        `;
+        tbody.appendChild(row);
+      }
+    }
+
+    /**
+     * Gère la navigation entre les onglets d'évaluation.
+     * @param {'curves'|'confusion'|'classes'} tab — Identifiant de l'onglet cible
+     */
+    function switchTab(tab) {
+      _activeTab = tab;
+      // Masquer tous les panneaux
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      // Afficher le panneau cible
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      // Marquer le bouton actif
+      const idx = { curves: 0, confusion: 1, classes: 2 }[tab];
+      document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+    }
+
+
+    /* =========================================================
+       PRÉDICTION
+    ========================================================= */
+
+    /**
+     * Gère la sélection d'un fichier image :
+     * prévisualise l'image et active le bouton "Prédire".
+     * @param {Event} event — Événement change de l'input file
+     */
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      _selectedFile = file;
+
+      // Prévisualisation
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const preview = document.getElementById('preview-img');
+        preview.src   = e.target.result;
+        preview.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+
+      document.getElementById('btn-predict').disabled = false;
+      document.getElementById('prediction-result').innerHTML =
+        '<div class="alert alert-info">ℹ️ Cliquez sur "Prédire" pour lancer la classification.</div>';
+    }
+
+    /**
+     * Envoie l'image sélectionnée à POST /api/predict
+     * et affiche les résultats avec les barres de probabilités.
+     */
+    async function predict() {
+      if (!_selectedFile) return;
+
+      document.getElementById('btn-predict').disabled = true;
+      document.getElementById('prediction-result').innerHTML =
+        '<div class="alert alert-info"><span class="spinner" style="border-top-color:var(--bleu);border-color:rgba(21,101,192,.3);"></span>&nbsp; Inférence en cours…</div>';
+      document.getElementById('predict-time').textContent = '';
+
+      const form = new FormData();
+      form.append('image', _selectedFile);
+
+      try {
+        const res  = await fetch('/api/predict', { method: 'POST', body: form });
+        const data = await res.json();
+
+        if (!res.ok) {
+          document.getElementById('prediction-result').innerHTML =
+            `<div class="alert alert-error">❌ ${data.error}</div>`;
+          return;
+        }
+
+        // Temps d'inférence
+        document.getElementById('predict-time').textContent =
+          `⚡ ${data.inference_time_ms} ms`;
+
+        // Construction de l'affichage des résultats
+        renderPredictionResult(data);
+
+      } catch (err) {
+        document.getElementById('prediction-result').innerHTML =
+          `<div class="alert alert-error">❌ Erreur réseau : ${err.message}</div>`;
+      } finally {
+        document.getElementById('btn-predict').disabled = false;
+      }
+    }
+
+    /**
+     * Affiche le badge de classe prédite et les barres de probabilités.
+     * La classe prédite est surlignée en rouge.
+     * @param {Object} data — Réponse JSON de /api/predict
+     */
+    function renderPredictionResult(data) {
+      const container = document.getElementById('prediction-result');
+
+      // Trier les classes par probabilité décroissante
+      const sorted = Object.entries(data.all_probabilities)
+        .sort((a, b) => b[1] - a[1]);
+
+      let html = `
+        <div>
+          <div class="metric-label" style="margin-bottom:.4rem;">Classe prédite</div>
+          <div class="pred-badge">✅ ${data.predicted_class}</div>
+          <div style="margin-top:.5rem;font-family:'Source Code Pro',monospace;font-size:.8rem;color:var(--gris-texte);">
+            Confiance : <strong style="color:var(--bleu)">${(data.confidence * 100).toFixed(2)}%</strong>
+          </div>
+        </div>
+        <div>
+          <div class="metric-label" style="margin-bottom:.6rem;">Probabilités par classe</div>
+      `;
+
+      for (const [cls, prob] of sorted) {
+        const isTop  = cls === data.predicted_class;
+        const pct    = (prob * 100).toFixed(1);
+        html += `
+          <div class="proba-row" style="${isTop ? 'font-weight:600;' : ''}">
+            <div class="proba-label">${cls}</div>
+            <div class="proba-track">
+              <div class="proba-fill ${isTop ? 'top' : ''}" style="width:${pct}%"></div>
+            </div>
+            <div class="proba-val">${pct}%</div>
+          </div>
+        `;
+      }
+      html += '</div>';
+      container.innerHTML = html;
+    }
+  </script>
+
+</body>
+</html>

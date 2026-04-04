@@ -1,0 +1,22 @@
+# ============================================================
+# Dépendances du projet CNN CIFAR-10
+# Installation : pip install -r requirements.txt
+# ============================================================
+
+# ── Framework Web ────────────────────────────────────────────
+flask>=3.0.0              # API REST + serveur de templates HTML
+Werkzeug>=3.0.0           # Utilitaires Flask (gestion des uploads)
+
+# ── Deep Learning ────────────────────────────────────────────
+tensorflow>=2.15.0        # CNN, entraînement, inférence
+
+# ── Traitement des données ───────────────────────────────────
+numpy>=1.26.0             # Tableaux numériques
+Pillow>=10.0.0            # Lecture et redimensionnement des images
+
+# ── Métriques et évaluation ──────────────────────────────────
+scikit-learn>=1.4.0       # confusion_matrix, classification_report
+
+# ── Visualisation ────────────────────────────────────────────
+matplotlib>=3.8.0         # Courbes d'entraînement, graphiques
+seaborn>=0.13.0           # Heatmap de la matrice de confusion
