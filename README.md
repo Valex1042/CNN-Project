@@ -98,4 +98,4 @@ python train.py
 # Évaluation seule
 python evaluate.py
 ```
-# CNN-LSTM
+# CNN
